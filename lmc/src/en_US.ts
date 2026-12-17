@@ -95,12 +95,22 @@
         <source>Form</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="chatroomwindow.ui" line="206" />
+        <source>Send</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ChatWindow</name>
     <message>
         <location filename="chatwindow.ui" line="14" />
         <source>Form</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="chatwindow.ui" line="196" />
+        <source>Send</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -444,6 +454,11 @@
     <message>
         <location filename="settingsdialog.ui" line="536" />
         <source>Message Window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="settingsdialog.ui" line="686" />
+        <source>Show send button</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -682,6 +682,13 @@
               </property>
              </widget>
             </item>
+            <item>
+             <widget class="QCheckBox" name="chkShowSendButton">
+              <property name="text">
+               <string>Show send button</string>
+              </property>
+             </widget>
+            </item>
            </layout>
           </widget>
          </item>

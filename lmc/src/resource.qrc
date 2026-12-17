@@ -172,5 +172,13 @@
         <file alias="Classic/Incoming/NextContent.html">resources/themes/Classic/Incoming/NextContent.html</file>
         <file alias="Classic/Outgoing/Content.html">resources/themes/Classic/Outgoing/Content.html</file>
         <file alias="Classic/Outgoing/NextContent.html">resources/themes/Classic/Outgoing/NextContent.html</file>
+        <file alias="Classic_Legacy/Broadcast.html">resources/themes/Classic_Legacy/Broadcast.html</file>
+        <file alias="Classic_Legacy/Request.html">resources/themes/Classic_Legacy/Request.html</file>
+        <file alias="Classic_Legacy/NextStatus.html">resources/themes/Classic_Legacy/NextStatus.html</file>
+        <file alias="Classic_Legacy/Status.html">resources/themes/Classic_Legacy/Status.html</file>
+        <file alias="Classic_Legacy/Incoming/Content.html">resources/themes/Classic_Legacy/Incoming/Content.html</file>
+        <file alias="Classic_Legacy/Incoming/NextContent.html">resources/themes/Classic_Legacy/Incoming/NextContent.html</file>
+        <file alias="Classic_Legacy/Outgoing/Content.html">resources/themes/Classic_Legacy/Outgoing/Content.html</file>
+        <file alias="Classic_Legacy/Outgoing/NextContent.html">resources/themes/Classic_Legacy/Outgoing/NextContent.html</file>
     </qresource>
 </RCC>

@@ -35,6 +35,11 @@ const QString acceptOp("accept");
 const QString declineOp("decline");
 const QString cancelOp("cancel");
 
+const QString headerColorIn("#D32F2F");
+const QString headerColorOut("#1A73E8");
+const QString headerColorBroadcast("#E8710A");
+const QString systemTextColor("#606060");
+
 lmcMessageLog::lmcMessageLog(QWidget *parent) : QMessageBrowser (parent) {
 // TODO
 //	connect(this, SIGNAL(linkClicked(QUrl)), this, SLOT(log_linkClicked(QUrl)));
@@ -54,6 +59,8 @@ lmcMessageLog::lmcMessageLog(QWidget *parent) : QMessageBrowser (parent) {
 	pathToLink = false;
 	trimMessage = true;
 	fontSizeVal = 0;
+	messageFont = QFont("Calibri", 12);
+	localName = QString::null;
 	sendFileMap.clear();
 	receiveFileMap.clear();
 	lastId = QString::null;
@@ -78,6 +85,12 @@ void lmcMessageLog::reloadTheme()
 {
     themeData = lmcTheme::loadTheme(themePath);
     clear();
+}
+
+void lmcMessageLog::setMessageFont(const QFont& font)
+{
+    messageFont = font;
+    document()->setDefaultFont(messageFont);
 }
 
 void lmcMessageLog::createContextMenu(void) {
@@ -139,8 +152,9 @@ int lmcMessageLog::appendMessageLog(MessageType type, QString* lpszUserId, QStri
         if(!caption.isNull()) {
 			html = themeData.stateMsg;
             html.replace("%iconpath%", "qrc" IDR_BLANK);
-			html.replace("%sender%", caption.arg(*lpszUserName));
+            html.replace("%sender%", caption.arg(*lpszUserName));
 			html.replace("%message%", "");
+            html.replace("%systemstyle%", getSystemStyle());
             appendMessageLog(&html, type);
 		}
 		addToLog = false;
@@ -157,6 +171,7 @@ int lmcMessageLog::appendMessageLog(MessageType type, QString* lpszUserId, QStri
 		html.replace("%sender%", caption.arg(*lpszUserName));
 		html.replace("%style%", fontStyle);
 		html.replace("%message%", message);
+        html.replace("%systemstyle%", getSystemStyle());
         appendMessageLog(&html, type);
 		lastId  = QString::null;
 		break;
@@ -165,6 +180,7 @@ int lmcMessageLog::appendMessageLog(MessageType type, QString* lpszUserId, QStri
         html.replace("%iconpath%", "qrc" IDR_CRITICALMSG);
 		html.replace("%sender%", tr("Your message was not sent."));
 		html.replace("%message%", "");
+        html.replace("%systemstyle%", getSystemStyle());
         appendMessageLog(&html, type);
 		lastId  = QString::null;
 		addToLog = false;
@@ -172,7 +188,11 @@ int lmcMessageLog::appendMessageLog(MessageType type, QString* lpszUserId, QStri
 	case MT_File:
     case MT_Folder:
         id = getFileTempId(pMessage);
-        html = getFileMessageText(type, lpszUserName, pMessage, bReload);
+        if(pMessage->header(XN_TIME).isEmpty())
+            time = QDateTime::currentDateTime();
+        else
+            time.setMSecsSinceEpoch(pMessage->header(XN_TIME).toLongLong());
+        html = getFileMessageText(type, lpszUserName, pMessage, &time, bReload);
 		lastId = QString::null;
         appendMessageLog(&html, MT_File, new QTextBlockData(id));
 		break;
@@ -185,6 +205,7 @@ int lmcMessageLog::appendMessageLog(MessageType type, QString* lpszUserId, QStri
             html.replace("%iconpath%", "qrc" IDR_BLANK);
 			html.replace("%sender%", caption.arg(*lpszUserName));
 			html.replace("%message%", "");
+            html.replace("%systemstyle%", getSystemStyle());
             appendMessageLog(&html, type);
 		}
 		lastId = QString::null;
@@ -226,7 +247,12 @@ void lmcMessageLog::updateFileMessage(FileMode mode, FileOp op, QString fileId)
 			xmlMessage.addData(XN_FILEOP, FileOpNames[op]);
 			msg.message = xmlMessage;
 
-            QString html = getFileMessageText(msg.type, &msg.userName, &msg.message);
+            QDateTime time;
+            if(msg.message.header(XN_TIME).isEmpty())
+                time = QDateTime::currentDateTime();
+            else
+                time.setMSecsSinceEpoch(msg.message.header(XN_TIME).toLongLong());
+            QString html = getFileMessageText(msg.type, &msg.userName, &msg.message, &time);
             replaceMessageLog(MT_File, tempId, html);
             break;
 		}
@@ -613,7 +639,7 @@ void lmcMessageLog::insertMessageLog(QTextCursor cursor, QString &html, MessageT
 {
     QTextFrameFormat frameFormat;
     frameFormat.setMargin(0);
-    frameFormat.setTopMargin(-12);
+    frameFormat.setTopMargin(-9);
     frameFormat.setPadding(0);
     frameFormat.setBorder(0);
     QTextFrame *frame = cursor.insertFrame(frameFormat);
@@ -660,6 +686,8 @@ void lmcMessageLog::appendBroadcast(QString* lpszUserId, QString* lpszUserName, 
 	html.replace("%sender%", caption.arg(*lpszUserName));
 	html.replace("%time%", getTimeString(pTime));
 	html.replace("%style%", "");
+	html.replace("%headerstyle%", getHeaderStyle(headerColorBroadcast));
+	html.replace("%bodystyle%", getBodyStyle(NULL, NULL, false));
 	html.replace("%message%", *lpszMessage);
 
     appendMessageLog(&html, MT_Broadcast);
@@ -673,6 +701,8 @@ void lmcMessageLog::appendMessage(QString* lpszUserId, QString* lpszUserName, QS
 	decodeMessage(lpszMessage);
 
 	QString fontStyle = getFontStyle(pFont, pColor, localUser);
+	QString headerStyle = getHeaderStyle(localUser ? headerColorOut : headerColorIn);
+	QString bodyStyle = getBodyStyle(pFont, pColor, localUser);
 
 	if(lpszUserId->compare(lastId) != 0) {
 		html = localUser ? themeData.outMsg : themeData.inMsg;
@@ -686,12 +716,17 @@ void lmcMessageLog::appendMessage(QString* lpszUserId, QString* lpszUserName, QS
 		html.replace("%sender%", *lpszUserName);
 		html.replace("%time%", getTimeString(pTime));
 		html.replace("%style%", fontStyle);
+		html.replace("%headerstyle%", headerStyle);
+		html.replace("%bodystyle%", bodyStyle);
 		html.replace("%message%", *lpszMessage);
 
     } else {
 		html = localUser ? themeData.outNextMsg : themeData.inNextMsg;
+		html.replace("%sender%", *lpszUserName);
 		html.replace("%time%", getTimeString(pTime));
 		html.replace("%style%", fontStyle);
+		html.replace("%headerstyle%", headerStyle);
+		html.replace("%bodystyle%", bodyStyle);
 		html.replace("%message%", *lpszMessage);
 
     }
@@ -709,6 +744,8 @@ void lmcMessageLog::appendPublicMessage(QString* lpszUserId, QString* lpszUserNa
 	decodeMessage(lpszMessage);
 
 	QString fontStyle = getFontStyle(pFont, pColor, localUser);
+	QString headerStyle = getHeaderStyle(localUser ? headerColorOut : headerColorIn);
+	QString bodyStyle = getBodyStyle(pFont, pColor, localUser);
 
 	if(lpszUserId->compare(lastId) != 0) {
 		outStyle = !outStyle;
@@ -723,12 +760,17 @@ void lmcMessageLog::appendPublicMessage(QString* lpszUserId, QString* lpszUserNa
 		html.replace("%sender%", *lpszUserName);
 		html.replace("%time%", getTimeString(pTime));
 		html.replace("%style%", fontStyle);
+		html.replace("%headerstyle%", headerStyle);
+		html.replace("%bodystyle%", bodyStyle);
 		html.replace("%message%", *lpszMessage);
 
     } else {
 		html = outStyle ? themeData.outNextMsg : themeData.inNextMsg;
+		html.replace("%sender%", *lpszUserName);
 		html.replace("%time%", getTimeString(pTime));
 		html.replace("%style%", fontStyle);
+		html.replace("%headerstyle%", headerStyle);
+		html.replace("%bodystyle%", bodyStyle);
 		html.replace("%message%", *lpszMessage);
 
     }
@@ -739,7 +781,8 @@ void lmcMessageLog::appendPublicMessage(QString* lpszUserId, QString* lpszUserNa
 }
 
 // This function is called to display a file request message on chat box
-QString lmcMessageLog::getFileMessageText(MessageType type, QString* lpszUserName, XmlMessage* pMessage, bool bReload)
+QString lmcMessageLog::getFileMessageText(MessageType type, QString* lpszUserName, XmlMessage* pMessage,
+                                           QDateTime* pTime, bool bReload)
 {
     QString html;
 	QString caption;
@@ -764,10 +807,19 @@ QString lmcMessageLog::getFileMessageText(MessageType type, QString* lpszUserNam
 	FileOp fileOp = (FileOp)Helper::indexOf(FileOpNames, FO_Max, pMessage->data(XN_FILEOP));
     FileMode fileMode = (FileMode)Helper::indexOf(FileModeNames, FM_Max, pMessage->data(XN_MODE));
 
+    QString timeString = pTime ? getTimeString(pTime) : QString::null;
+    html.replace("%time%", timeString);
+    html.replace("%headerstyle%", getHeaderStyle((fileMode == FM_Send) ? headerColorOut : headerColorIn));
+    html.replace("%bodystyle%", getBodyStyle(nullptr, nullptr, false));
+    html.replace("%linkstyle%", getLinkStyle());
+
     if(fileMode == FM_Send) {
-		caption = tr("Sending '%1' to %2.");
-        html.replace("%sender%", caption.arg(pMessage->data(XN_FILENAME), *lpszUserName));
-        html.replace("%message%", "");
+		caption = tr("Sending '%1' to %2.").arg(pMessage->data(XN_FILENAME), *lpszUserName);
+        QString headerName = localName.isEmpty() ? *lpszUserName : localName;
+        html.replace("%sender%", caption);
+        html.replace("%message%", QString::null);
+        html.replace("%fileheader%", headerName + "&nbsp;&nbsp;&nbsp;" + timeString);
+        html.replace("%filebody%", caption);
 
 		switch(fileOp) {
 		case FO_Request:
@@ -787,24 +839,27 @@ QString lmcMessageLog::getFileMessageText(MessageType type, QString* lpszUserNam
             html = QString::null;
 		}
     } else {
+        QString fileDesc = pMessage->data(XN_FILENAME) + " (" +
+            Helper::formatSize(pMessage->data(XN_FILESIZE).toLongLong()) + ")";
+
 		if(autoFile) {
             if(type == MT_File)
                 caption = tr("%1 is sending you a file:");
             else
                 caption = tr("%1 is sending you a folder:");
-            html.replace("%sender%", caption.arg(*lpszUserName));
-            html.replace("%message%", pMessage->data(XN_FILENAME) + " (" +
-				Helper::formatSize(pMessage->data(XN_FILESIZE).toLongLong()) + ")");
-            html.replace("%fileid%", "");
 		} else {
             if(type == MT_File)
                 caption = tr("%1 sends you a file:");
             else
                 caption = tr("%1 sends you a folder:");
-            html.replace("%sender%", caption.arg(*lpszUserName));
-            html.replace("%message%", pMessage->data(XN_FILENAME) + " (" +
-				Helper::formatSize(pMessage->data(XN_FILESIZE).toLongLong()) + ")");
 		}
+
+        caption = caption.arg(*lpszUserName);
+        html.replace("%sender%", caption);
+        html.replace("%message%", fileDesc);
+        html.replace("%fileheader%", caption + "&nbsp;&nbsp;&nbsp;" + timeString);
+        html.replace("%filebody%", fileDesc);
+        html.replace("%fileid%", "");
 
 		switch(fileOp) {
 		case FO_Request:
@@ -816,7 +871,7 @@ QString lmcMessageLog::getFileMessageText(MessageType type, QString* lpszUserNam
                     fileOperation(fileId, acceptOp, fileType);
 			} else {
                 html.replace("%links%",
-                    "<a href='lmc://" + fileType + "/" + acceptOp + "/" + fileId + "'>" + tr("Accept") + "</a>&nbsp;&nbsp;" +
+                    "<a href='lmc://" + fileType + "/" + acceptOp + "/" + fileId + "'>" + tr("Accept") + "</a>&nbsp;&nbsp;&nbsp;" +
                     "<a href='lmc://" + fileType + "/" + declineOp + "/" + fileId + "'>" + tr("Decline") + "</a>");
 			}
 			break;
@@ -857,6 +912,51 @@ QString lmcMessageLog::getFontStyle(QFont* pFont, QColor* pColor, bool size) {
 		style.append("text-decoration:underline; ");
 
 	return style;
+}
+
+QString lmcMessageLog::getFontBaseStyle(void) {
+	QString family = messageFont.family();
+	if(family.isEmpty())
+		family = "Calibri";
+
+	QString style = "font-family:\"" + family + "\"; ";
+	qreal pointSize = messageFont.pointSizeF();
+	if(pointSize <= 0)
+		pointSize = 12;
+	style.append("font-size:" + QString::number(pointSize) + "pt; ");
+	style.append("line-height:100%; ");
+
+	return style;
+}
+
+QString lmcMessageLog::getHeaderStyle(const QString& color) {
+	return getFontBaseStyle() + "font-weight:bold; color:" + color + ";";
+}
+
+QString lmcMessageLog::getBodyStyle(QFont* pFont, QColor* pColor, bool localUser) {
+	QString style = getFontBaseStyle();
+	if(pFont) {
+		if(pFont->italic())
+			style.append("font-style:italic; ");
+		if(pFont->bold())
+			style.append("font-weight:bold; ");
+		if(pFont->strikeOut())
+			style.append("text-decoration:line-through; ");
+		if(pFont->underline())
+			style.append("text-decoration:underline; ");
+	}
+	if(localUser && pColor && pColor->isValid())
+		style.append("color:" + pColor->name() + "; ");
+
+	return style;
+}
+
+QString lmcMessageLog::getSystemStyle(void) {
+	return getFontBaseStyle() + "color:" + systemTextColor + ";";
+}
+
+QString lmcMessageLog::getLinkStyle(void) {
+	return getFontBaseStyle() + "font-weight:bold;";
 }
 
 QString lmcMessageLog::getFileStatusMessage(FileMode mode, FileOp op) {

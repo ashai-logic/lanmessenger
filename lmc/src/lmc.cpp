@@ -418,7 +418,12 @@ void lmcCore::connectionStateChanged(void) {
 }
 
 void lmcCore::showTransfers(void) {
+	showTransfers(NULL, NULL);
+}
+
+void lmcCore::showTransfers(QString* lpszUserId, QString* lpszUserName) {
 	createTransferWindow();
+	pTransferWindow->setFilter(lpszUserId, lpszUserName);
 	showTransferWindow(true);
 }
 
@@ -880,7 +885,7 @@ void lmcCore::createChatWindow(QString* lpszUserId) {
 	connect(pChatWindow, SIGNAL(messageSent(MessageType, QString*, XmlMessage*)), 
 		this, SLOT(sendMessage(MessageType, QString*, XmlMessage*)));
 	connect(pChatWindow, SIGNAL(showHistory(QString*, QString*)), this, SLOT(showHistory(QString*, QString*)));
-	connect(pChatWindow, SIGNAL(showTransfers()), this, SLOT(showTransfers()));
+	connect(pChatWindow, SIGNAL(showTransfers(QString*,QString*)), this, SLOT(showTransfers(QString*,QString*)));
 	connect(pChatWindow, SIGNAL(closed(QString*)), this, SLOT(chatWindow_closed(QString*)));
 	pChatWindow->init(pLocalUser, pRemoteUser, pMessaging->isConnected());
 }

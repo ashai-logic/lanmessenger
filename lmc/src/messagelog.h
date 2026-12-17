@@ -44,6 +44,7 @@ public:
 
 	void initMessageLog(QString themePath, bool clearLog = true);
     void reloadTheme();
+    void setMessageFont(const QFont& font);
 	//	Appends a message to the log and returns the index of the appended entry
 	//	in the internal message list, or -1 when nothing was appended to it
 	//	(e.g. for non-history events such as chat state).
@@ -78,6 +79,8 @@ public:
 	bool hasData;
 	int savedCount;
 	int fontSizeVal;
+	QFont messageFont;
+	QString localName;
 	bool showSmiley;
 	bool autoFile;
 	bool messageTime;
@@ -118,8 +121,13 @@ private:
 		QFont* pFont, QColor* pColor);
 	void appendPublicMessage(QString* lpszUserId, QString* lpszUserName, QString* lpszMessage, QDateTime* pTime,
         QFont* pFont, QColor* pColor, MessageType messageType);
-    QString getFileMessageText(MessageType type, QString* lpszUserName, XmlMessage* pMessage, bool bReload = false);
+    QString getFileMessageText(MessageType type, QString* lpszUserName, XmlMessage* pMessage, QDateTime* pTime, bool bReload = false);
     QString getFontStyle(QFont* pFont, QColor* pColor, bool size = false);
+    QString getFontBaseStyle(void);
+    QString getHeaderStyle(const QString& color);
+    QString getBodyStyle(QFont* pFont, QColor* pColor, bool localUser);
+    QString getSystemStyle(void);
+    QString getLinkStyle(void);
 	QString getFileStatusMessage(FileMode mode, FileOp op);
 	QString getChatStateMessage(ChatState chatState);
 	QString getChatRoomMessage(GroupMsgOp op);

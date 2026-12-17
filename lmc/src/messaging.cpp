@@ -312,6 +312,7 @@ void lmcMessaging::getUserInfo(XmlMessage* pMessage) {
 	pMessage->addData(XN_NAME, localUser->name);
 	pMessage->addData(XN_ADDRESS, localUser->address);
 	pMessage->addData(XN_VERSION, localUser->version);
+	pMessage->addData(XN_BRAND, IDA_BRAND);
 	pMessage->addData(XN_STATUS, localUser->status);
 	pMessage->addData(XN_NOTE, localUser->note);
 	pMessage->addData(XN_LOGON, Helper::getLogonName());

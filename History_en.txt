@@ -5,6 +5,30 @@ Version History
 
 --------------------------------------------------
 
+1.3.1 ASHAI (17-12-2026)
+
+  Changes:
+  - added an optional Send button at the bottom of the message window:
+    (enabled in settings);
+  - the Classic theme has been renamed to Classic_Legacy; a new more modern
+    Classic theme has been added and made the default;
+  - the message font setting now applies to all text in the message window;
+    the default font is Calibri 12;
+  - date and time display in messages is enabled by default;
+  - the "Show balloon notifications in tray" option is disabled by default;
+  - the peer's client version is now received in full (version + brand);
+  - the File Transfers window now shows only the transfers of the contact
+    from whose conversation it was opened, and the Clear List button clears
+    only that contact's transfers.
+
+  Build environment:
+  - Windows 11 24H2
+  - Qt 5.12.12 built statically with MinGW 7.3.0 (32-bit),
+  - Win32OpenSSL 4.0.1 (OpenSSL 4.0.1)
+  - NSIS 3.12
+
+  Source code: https://github.com/ashai-logic/lanmessenger
+
 1.3.0 ASHAI (10-10-2026)
 
   This is an unofficial fork of LAN Messenger prepared by ASHAI with the help of

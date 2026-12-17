@@ -41,6 +41,7 @@
 #define XN_USERID			"userid"
 #define XN_NAME				"name"
 #define XN_VERSION			"version"
+#define XN_BRAND			"brand"
 #define XN_WINVERSION		"winVersion"
 #define XN_MACVERSION		"macVersion"
 #define XN_LINVERSION		"linVersion"

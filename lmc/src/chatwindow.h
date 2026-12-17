@@ -72,7 +72,7 @@ public:
 signals:
 	void messageSent(MessageType type, QString* lpszUserId, XmlMessage* pMessage);
 	void showHistory(QString* lpszUserId, QString* lpszUserName);
-	void showTransfers(void);
+	void showTransfers(QString* lpszUserId, QString* lpszUserName);
 	void closed(QString* lpszUserId);
 
 protected:
@@ -90,6 +90,7 @@ private slots:
 	void btnSave_clicked(void);
 	void btnHistory_clicked(void);
 	void btnTransfers_clicked(void);
+	void btnSend_clicked(void);
 	void smileyAction_triggered(void);
 	void log_sendMessage(MessageType type, QString* lpszUserId, XmlMessage* pMessage);
 	void checkChatState(void);
@@ -113,6 +114,7 @@ private:
 	QString getWindowTitle(void);
 	void setMessageFont(QFont& font);
 	void setChatState(ChatState newChatState);
+	void updateSendButton(bool visible);
 
 	QString peerId;
 	QString localName;
@@ -142,6 +144,7 @@ private:
 	bool showSmiley;
 	bool sendKeyMod;
 	bool clearOnClose;
+	bool sendButtonVisible;
 	lmcSoundPlayer* pSoundPlayer;
 	QColor messageColor;
 	ChatState chatState;

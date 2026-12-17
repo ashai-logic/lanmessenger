@@ -64,7 +64,7 @@
 #define IDS_MINIMIZEMSG			"SystemTray/MinimizeMsg"
 #define IDS_MINIMIZEMSG_VAL		true
 #define IDS_SYSTRAYMSG			"SystemTray/SysTrayMsg"
-#define IDS_SYSTRAYMSG_VAL		true
+#define IDS_SYSTRAYMSG_VAL		false
 #define IDS_ALLOWSYSTRAYMIN		"SystemTray/AllowMinimize"
 #define IDS_ALLOWSYSTRAYMIN_VAL	false
 #define IDS_REFRESHTIME			"RefreshInterval"
@@ -76,7 +76,7 @@
 #define IDS_MESSAGETIME			"Messages/MessageTime"
 #define IDS_MESSAGETIME_VAL		true
 #define IDS_MESSAGEDATE			"Messages/MessageDate"
-#define IDS_MESSAGEDATE_VAL		false
+#define IDS_MESSAGEDATE_VAL		true
 #define IDS_ALLOWLINKS			"Messages/AllowLinks"
 #define IDS_ALLOWLINKS_VAL		true
 #define IDS_PATHTOLINK			"Messages/PathToLink"
@@ -85,12 +85,14 @@
 #define IDS_TRIMMESSAGE_VAL		true
 #define IDS_CLEARONCLOSE        "Messages/ClearOnClose"
 #define IDS_CLEARONCLOSE_VAL    false
+#define IDS_SHOWSENDBUTTON		"Messages/ShowSendButton"
+#define IDS_SHOWSENDBUTTON_VAL	false
 #define IDS_MESSAGETOP			"Messages/MessageTop"
 #define IDS_MESSAGETOP_VAL		false
 #define IDS_PUBMESSAGEPOP		"Messages/PubMessagePop"
 #define IDS_PUBMESSAGEPOP_VAL	false
 #define IDS_FONT				"Messages/Font"
-#define IDS_FONT_VAL			QApplication::font().toString()
+#define IDS_FONT_VAL			"Calibri,12,-1,5,50,0,0,0,0,0"
 #define IDS_COLOR				"Messages/Color"
 #define IDS_COLOR_VAL			QApplication::palette().text().color().name()
 #define IDS_FONTSIZE			"Messages/FontSize"

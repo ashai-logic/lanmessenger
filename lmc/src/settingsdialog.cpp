@@ -260,8 +260,11 @@ void lmcSettingsDialog::btnViewFiles_clicked(void) {
 void lmcSettingsDialog::btnFont_clicked(void) {
 	bool ok;
 	QFont newFont = QFontDialog::getFont(&ok, font, this, tr("Select Font"));
-	if(ok)
+	if(ok) {
 		font = newFont;
+		pMessageLog->setMessageFont(font);
+		cboTheme_currentIndexChanged(ui.cboTheme->currentIndex());
+	}
 }
 
 void lmcSettingsDialog::btnColor_clicked(void) {
@@ -287,6 +290,7 @@ void lmcSettingsDialog::cboTheme_currentIndexChanged(int index) {
 	pMessageLog->localId = "Myself";
 	pMessageLog->peerId = "Jack";
 	pMessageLog->messageTime = true;
+	pMessageLog->setMessageFont(font);
     pMessageLog->initMessageLog(themePath);
 
 	XmlMessage msg;
@@ -524,6 +528,7 @@ void lmcSettingsDialog::loadSettings(void) {
 	ui.chkPathToLink->setChecked(pSettings->value(IDS_PATHTOLINK, IDS_PATHTOLINK_VAL).toBool());
 	ui.chkTrimMessage->setChecked(pSettings->value(IDS_TRIMMESSAGE, IDS_TRIMMESSAGE_VAL).toBool());
     ui.chkClearOnClose->setChecked(pSettings->value(IDS_CLEARONCLOSE, IDS_CLEARONCLOSE_VAL).toBool());
+	ui.chkShowSendButton->setChecked(pSettings->value(IDS_SHOWSENDBUTTON, IDS_SHOWSENDBUTTON_VAL).toBool());
 	font.fromString(pSettings->value(IDS_FONT, IDS_FONT_VAL).toString());
 	color.setNamedColor(pSettings->value(IDS_COLOR, IDS_COLOR_VAL).toString());
 	fontSize = pSettings->value(IDS_FONTSIZE, IDS_FONTSIZE_VAL).toInt();
@@ -589,6 +594,9 @@ void lmcSettingsDialog::loadSettings(void) {
 
 	ui.rdbEnter->setChecked(!pSettings->value(IDS_SENDKEYMOD, IDS_SENDKEYMOD_VAL).toBool());
 	ui.rdbCmdEnter->setChecked(pSettings->value(IDS_SENDKEYMOD, IDS_SENDKEYMOD_VAL).toBool());
+
+	pMessageLog->setMessageFont(font);
+	cboTheme_currentIndexChanged(ui.cboTheme->currentIndex());
 }
 
 void lmcSettingsDialog::saveSettings(void) {
@@ -619,6 +627,7 @@ void lmcSettingsDialog::saveSettings(void) {
 	pSettings->setValue(IDS_PATHTOLINK, ui.chkPathToLink->isChecked(), IDS_PATHTOLINK_VAL);
 	pSettings->setValue(IDS_TRIMMESSAGE, ui.chkTrimMessage->isChecked(), IDS_TRIMMESSAGE_VAL);
     pSettings->setValue(IDS_CLEARONCLOSE, ui.chkClearOnClose->isChecked(), IDS_CLEARONCLOSE_VAL);
+	pSettings->setValue(IDS_SHOWSENDBUTTON, ui.chkShowSendButton->isChecked(), IDS_SHOWSENDBUTTON_VAL);
 	pSettings->setValue(IDS_FONT, font.toString(), IDS_FONT_VAL);
 	pSettings->setValue(IDS_COLOR, color.name(), IDS_COLOR_VAL);
 	pSettings->setValue(IDS_FONTSIZE, ui.cboFontSize->currentIndex(), IDS_FONTSIZE_VAL);

@@ -40,6 +40,8 @@ lmcChatWindow::lmcChatWindow(QWidget *parent, Qt::WindowFlags flags) : QWidget(p
 	pMessageLog->setAcceptDrops(false);
 	connect(pMessageLog, SIGNAL(messageSent(MessageType,QString*,XmlMessage*)),
 			this, SLOT(log_sendMessage(MessageType,QString*,XmlMessage*)));
+	connect(ui.btnSend, SIGNAL(clicked()), this, SLOT(btnSend_clicked()));
+	ui.btnSend->setVisible(false);
 
 	int bottomPanelHeight = ui.txtMessage->minimumHeight() + ui.lblDividerBottom->minimumHeight() +
 			ui.lblDividerTop->minimumHeight() + ui.wgtToolBar->minimumHeight();
@@ -68,6 +70,7 @@ lmcChatWindow::lmcChatWindow(QWidget *parent, Qt::WindowFlags flags) : QWidget(p
 
 	chatState = CS_Blank;
 	keyStroke = 0;
+	sendButtonVisible = false;
 }
 
 lmcChatWindow::~lmcChatWindow(void) {
@@ -129,10 +132,13 @@ void lmcChatWindow::init(User* pLocalUser, User* pRemoteUser, bool connected) {
 	messageColor.setNamedColor(pSettings->value(IDS_COLOR, IDS_COLOR_VAL).toString());
 	sendKeyMod = pSettings->value(IDS_SENDKEYMOD, IDS_SENDKEYMOD_VAL).toBool();
     clearOnClose = pSettings->value(IDS_CLEARONCLOSE, IDS_CLEARONCLOSE_VAL).toBool();
+	bool showSend = pSettings->value(IDS_SHOWSENDBUTTON, IDS_SHOWSENDBUTTON_VAL).toBool();
 
 	setUIText();
 
 	setMessageFont(font);
+	pMessageLog->setMessageFont(font);
+	pMessageLog->localName = localName;
 	ui.txtMessage->setStyleSheet("QTextEdit {color: " + messageColor.name() + ";}");
 	ui.txtMessage->setFocus();
 
@@ -141,6 +147,7 @@ void lmcChatWindow::init(User* pLocalUser, User* pRemoteUser, bool connected) {
     if(!clearOnClose)
         pMessageLog->restoreMessageLog(QDir(StdLocation::cacheDir()).absoluteFilePath("msg_" + peerId + ".tmp"));
 
+	updateSendButton(showSend);
 	restoreGeometry(pSettings->value(IDS_WINDOWCHAT).toByteArray());
 	ui.splitter->restoreState(pSettings->value(IDS_SPLITTERCHAT).toByteArray());
 }
@@ -262,11 +269,20 @@ void lmcChatWindow::settingsChanged(void) {
 	pMessageLog->autoFile = pSettings->value(IDS_AUTOFILE, IDS_AUTOFILE_VAL).toBool();
 	sendKeyMod = pSettings->value(IDS_SENDKEYMOD, IDS_SENDKEYMOD_VAL).toBool();
     clearOnClose = pSettings->value(IDS_CLEARONCLOSE, IDS_CLEARONCLOSE_VAL).toBool();
+	bool showSend = pSettings->value(IDS_SHOWSENDBUTTON, IDS_SHOWSENDBUTTON_VAL).toBool();
+	updateSendButton(showSend);
 	pSoundPlayer->settingsChanged();
 	if(localName.compare(pLocalUser->name) != 0) {
 		localName = pLocalUser->name;
 		pMessageLog->updateUserName(&localId, &localName);
 	}
+	pMessageLog->localName = localName;
+
+	QFont font = QApplication::font();
+	font.fromString(pSettings->value(IDS_FONT, IDS_FONT_VAL).toString());
+	bool fontChanged = font.toString().compare(pMessageLog->messageFont.toString()) != 0;
+	if(fontChanged)
+		pMessageLog->setMessageFont(font);
 
 	bool msgTime = pSettings->value(IDS_MESSAGETIME, IDS_MESSAGETIME_VAL).toBool();
 	bool msgDate = pSettings->value(IDS_MESSAGEDATE, IDS_MESSAGEDATE_VAL).toBool();
@@ -276,7 +292,8 @@ void lmcChatWindow::settingsChanged(void) {
 	QString theme = pSettings->value(IDS_THEME, IDS_THEME_VAL).toString();
 	if(msgTime != pMessageLog->messageTime || msgDate != pMessageLog->messageDate ||
 			allowLinks != pMessageLog->allowLinks || pathToLink != pMessageLog->pathToLink ||
-			trim != pMessageLog->trimMessage || theme.compare(pMessageLog->themePath) != 0) {
+			trim != pMessageLog->trimMessage || theme.compare(pMessageLog->themePath) != 0 ||
+			fontChanged) {
 		pMessageLog->messageTime = msgTime;
 		pMessageLog->messageDate = msgDate;
 		pMessageLog->allowLinks = allowLinks;
@@ -390,6 +407,8 @@ void lmcChatWindow::btnFont_clicked(void) {
 	QFont newFont = QFontDialog::getFont(&ok, font, this, tr("Select Font"));
 	if(ok) {
 		setMessageFont(newFont);
+		pMessageLog->setMessageFont(newFont);
+		pMessageLog->reloadMessageLog();
 		pSettings->setValue(IDS_FONT, newFont.toString(), IDS_FONT_VAL);
 	}
 }
@@ -483,7 +502,18 @@ void lmcChatWindow::persistHistoryMessage(int index) {
 }
 
 void lmcChatWindow::btnTransfers_clicked(void) {
-	emit showTransfers();
+	if(!groupMode && peerIds.count() == 1) {
+		QString userId = peerId;
+		QString userName = peerNames.value(peerId);
+		emit showTransfers(&userId, &userName);
+	} else {
+		emit showTransfers(NULL, NULL);
+	}
+}
+
+void lmcChatWindow::btnSend_clicked(void) {
+	sendMessage();
+	setChatState(CS_Active);
 }
 
 void lmcChatWindow::smileyAction_triggered(void) {
@@ -750,6 +780,40 @@ QString lmcChatWindow::getWindowTitle(void) {
 void lmcChatWindow::setMessageFont(QFont& font) {
 	ui.txtMessage->setFont(font);
 	ui.txtMessage->setFontPointSize(font.pointSize());
+}
+
+void lmcChatWindow::updateSendButton(bool visible) {
+	if(sendButtonVisible == visible) {
+		ui.btnSend->setVisible(visible);
+		return;
+	}
+
+	QList<int> sizes = ui.splitter->sizes();
+	int btnHeight = ui.btnSend->sizeHint().height();
+	int baseMin = ui.txtMessage->minimumHeight() + ui.lblDividerBottom->minimumHeight() +
+			ui.lblDividerTop->minimumHeight() + ui.wgtToolBar->minimumHeight();
+	if(sizes.count() == 2) {
+		if(visible) {
+			int needed = baseMin + btnHeight;
+			if(sizes[1] < needed) {
+				int delta = needed - sizes[1];
+				int take = qMin(delta, qMax(0, sizes[0] - 54));
+				sizes[0] -= take;
+				sizes[1] += take;
+				if(take < delta)
+					sizes[1] = needed;
+				ui.splitter->setSizes(sizes);
+			}
+		} else {
+			int delta = qMin(btnHeight, qMax(0, sizes[1] - baseMin));
+			sizes[1] -= delta;
+			sizes[0] += delta;
+			ui.splitter->setSizes(sizes);
+		}
+	}
+
+	sendButtonVisible = visible;
+	ui.btnSend->setVisible(visible);
 }
 
 void lmcChatWindow::setChatState(ChatState newChatState) {

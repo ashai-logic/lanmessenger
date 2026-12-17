@@ -90,6 +90,7 @@ private slots:
 	void btnFont_clicked(void);
 	void btnFontColor_clicked(void);
 	void btnSave_clicked(void);
+	void btnSend_clicked(void);
 	void smileyAction_triggered(void);
 	void addContactAction_triggered(void);
 	void log_sendMessage(MessageType type, QString* lpszUserId, XmlMessage* pMessage);
@@ -108,6 +109,7 @@ private:
 	void showStatus(int flag, bool add);
 	QString getWindowTitle(void);
 	void setMessageFont(QFont& font);
+	void updateSendButton(bool visible);
 	void updateStatusImage(QTreeWidgetItem* pItem, QString* lpszStatus);
 	QTreeWidgetItem* getUserItem(QString* lpszUserId);
 	QTreeWidgetItem* getGroupItem(QString* lpszGroupId);
@@ -139,6 +141,7 @@ private:
 	int infoFlag;
 	bool showSmiley;
 	bool sendKeyMod;
+	bool sendButtonVisible;
 	lmcSoundPlayer* pSoundPlayer;
 	QColor messageColor;
 	bool dataSaved;

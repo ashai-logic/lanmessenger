@@ -95,6 +95,11 @@
         <source>Form</source>
         <translation>Форма</translation>
     </message>
+    <message>
+        <location filename="chatroomwindow.ui" line="206" />
+        <source>Send</source>
+        <translation>Отправить</translation>
+    </message>
 </context>
 <context>
     <name>ChatWindow</name>
@@ -102,6 +107,11 @@
         <location filename="chatwindow.ui" line="14" />
         <source>Form</source>
         <translation>Форма</translation>
+    </message>
+    <message>
+        <location filename="chatwindow.ui" line="196" />
+        <source>Send</source>
+        <translation>Отправить</translation>
     </message>
 </context>
 <context>
@@ -446,6 +456,11 @@
         <location filename="settingsdialog.ui" line="536" />
         <source>Message Window</source>
         <translation>Окно сообщения</translation>
+    </message>
+    <message>
+        <location filename="settingsdialog.ui" line="686" />
+        <source>Show send button</source>
+        <translation>Показывать кнопку отправки</translation>
     </message>
     <message>
         <location filename="settingsdialog.ui" line="599" />

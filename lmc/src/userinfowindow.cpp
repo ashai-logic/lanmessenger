@@ -101,5 +101,9 @@ void lmcUserInfoWindow::setUIText(void) {
 	ui.lblLogonName->setText(userInfo.data(XN_LOGON));
 	ui.lblComputerName->setText(userInfo.data(XN_HOST));
 	ui.lblOSName->setText(userInfo.data(XN_OS));
-	ui.lblVersion->setText(userInfo.data(XN_VERSION));
+	QString version = userInfo.data(XN_VERSION);
+	QString brand = userInfo.data(XN_BRAND);
+	if(!brand.isEmpty())
+		version.append(" " + brand);
+	ui.lblVersion->setText(version);
 }

@@ -49,6 +49,7 @@ public:
 
 	void init(void);
 	void updateList(void);
+	void setFilter(QString* lpszUserId, QString* lpszUserName);
 	void stop(void);
     void createTransfer(MessageType type, FileMode mode, QString* lpszUserId, QString* lpszUserName, XmlMessage* pMessage);
 	void receiveMessage(MessageType type, QString* lpszUserId, XmlMessage* pMessage);
@@ -61,6 +62,7 @@ signals:
 protected:
     bool eventFilter(QObject* pObject, QEvent* pEvent);
 	void changeEvent(QEvent* pEvent);
+	void closeEvent(QCloseEvent* pEvent);
 
 private slots:
 	void lvTransferList_currentRowChanged(int currentRow);
@@ -78,6 +80,9 @@ private:
 	QPixmap getIcon(QString filePath);
 	QString formatTime(qint64 size, qint64 speed);
 	void clearList(void);
+	bool matchesFilter(FileView* view) const;
+	void applyFilter(void);
+	void selectFirstVisible(void);
 
 	Ui::TransferWindow ui;
 	lmcSettings* pSettings;
@@ -86,6 +91,9 @@ private:
 	QAction* pactShowFolder;
 	QAction* pactRemove;
 	QList<FileView> pendingSendList;
+	QString filterUserId;
+	QString filterUserName;
+	bool filterActive;
 };
 
 #endif // TRANSFERWINDOW_H

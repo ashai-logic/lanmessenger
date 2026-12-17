@@ -69,6 +69,7 @@ private slots:
 	void receiveMessage(MessageType type, QString* lpszUserId, XmlMessage* pMessage);
 	void connectionStateChanged(void);
 	void showTransfers(void);
+	void showTransfers(QString* lpszUserId, QString* lpszUserName);
 	void showHistory(void);
 	void showHistory(QString* lpszUserId, QString* lpszUserName);
 	void showSettings(void);

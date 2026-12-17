@@ -1,12 +1,14 @@
 #include "qmessagebrowser.h"
 
 #include <QScrollBar>
+#include <QTextOption>
 
 QMessageBrowser::QMessageBrowser(QWidget* parent)
     : QTextBrowser (parent)
 {
     setOpenLinks(false);
     setOpenExternalLinks(true);
+    setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
 
     connect(this, SIGNAL(anchorClicked(const QUrl &)), this, SLOT(onAnchorClicked(const QUrl &)));
 }

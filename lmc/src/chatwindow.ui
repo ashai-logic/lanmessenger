@@ -184,6 +184,19 @@
          </property>
         </widget>
        </item>
+       <item>
+        <widget class="QPushButton" name="btnSend">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="text">
+          <string>Send</string>
+         </property>
+        </widget>
+       </item>
       </layout>
      </widget>
     </widget>
@@ -192,6 +205,7 @@
  </widget>
  <tabstops>
   <tabstop>txtMessage</tabstop>
+  <tabstop>btnSend</tabstop>
  </tabstops>
  <resources/>
  <connections/>

@@ -35,8 +35,8 @@ SetCompressor /SOLID lzma
   
   !define ProductName "LAN Messenger"
   !define CompanyName "LAN Messenger"
-!define ProductVersion "1.3.0"
-!define InstallerVersion "1.3.0.0"
+!define ProductVersion "1.3.1"
+!define InstallerVersion "1.3.1.0"
   !define CompanyRegKey "SOFTWARE\${CompanyName}"
   !define AppRegKey "${CompanyRegKey}\${ProductName}"
   !define UninstKey "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\${ProductName}"

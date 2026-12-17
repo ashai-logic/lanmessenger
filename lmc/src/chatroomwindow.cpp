@@ -40,6 +40,8 @@ lmcChatRoomWindow::lmcChatRoomWindow(QWidget *parent) : QWidget(parent) {
 	pMessageLog->setAcceptDrops(false);
 	connect(pMessageLog, SIGNAL(messageSent(MessageType,QString*,XmlMessage*)),
 			this, SLOT(log_sendMessage(MessageType,QString*,XmlMessage*)));
+	connect(ui.btnSend, SIGNAL(clicked()), this, SLOT(btnSend_clicked()));
+	ui.btnSend->setVisible(false);
 
 	int bottomPanelHeight = ui.txtMessage->minimumHeight() + ui.lblDividerBottom->minimumHeight() +
 			ui.lblDividerTop->minimumHeight() + ui.wgtToolBar->minimumHeight();
@@ -63,6 +65,7 @@ lmcChatRoomWindow::lmcChatRoomWindow(QWidget *parent) : QWidget(parent) {
 	infoFlag = IT_Ok;
 	dataSaved = false;
 	windowLoaded = false;
+	sendButtonVisible = false;
 
 	localId = QString::null;
 	localName = QString::null;
@@ -123,7 +126,9 @@ void lmcChatRoomWindow::init(User* pLocalUser, bool connected, QString thread) {
 	messageColor = QApplication::palette().text().color();
 	messageColor.setNamedColor(pSettings->value(IDS_COLOR, IDS_COLOR_VAL).toString());
 	sendKeyMod = pSettings->value(IDS_SENDKEYMOD, IDS_SENDKEYMOD_VAL).toBool();
+	bool showSend = pSettings->value(IDS_SHOWSENDBUTTON, IDS_SHOWSENDBUTTON_VAL).toBool();
 
+	updateSendButton(showSend);
 	if(!groupMode) {
 		restoreGeometry(pSettings->value(IDS_WINDOWPUBLICCHAT).toByteArray());
 		ui.vSplitter->restoreState(pSettings->value(IDS_SPLITTERPUBLICCHATV).toByteArray());
@@ -133,6 +138,8 @@ void lmcChatRoomWindow::init(User* pLocalUser, bool connected, QString thread) {
 	setUIText();
 
 	setMessageFont(font);
+	pMessageLog->setMessageFont(font);
+	pMessageLog->localName = localName;
 	ui.txtMessage->setStyleSheet("QTextEdit {color: " + messageColor.name() + ";}");
 	ui.txtMessage->setFocus();
 
@@ -346,12 +353,21 @@ void lmcChatRoomWindow::settingsChanged(void) {
 	pMessageLog->fontSizeVal = pSettings->value(IDS_FONTSIZE, IDS_FONTSIZE_VAL).toInt();
 	pMessageLog->autoFile = pSettings->value(IDS_AUTOFILE, IDS_AUTOFILE_VAL).toBool();
 	sendKeyMod = pSettings->value(IDS_SENDKEYMOD, IDS_SENDKEYMOD_VAL).toBool();
+	bool showSend = pSettings->value(IDS_SHOWSENDBUTTON, IDS_SHOWSENDBUTTON_VAL).toBool();
+	updateSendButton(showSend);
 	pSoundPlayer->settingsChanged();
 	if(localName.compare(pLocalUser->name) != 0) {
 		localName = pLocalUser->name;
 		updateUser(pLocalUser);
 		pMessageLog->updateUserName(&localId, &localName);
 	}
+	pMessageLog->localName = localName;
+
+	QFont font = QApplication::font();
+	font.fromString(pSettings->value(IDS_FONT, IDS_FONT_VAL).toString());
+	bool fontChanged = font.toString().compare(pMessageLog->messageFont.toString()) != 0;
+	if(fontChanged)
+		pMessageLog->setMessageFont(font);
 
 	bool msgTime = pSettings->value(IDS_MESSAGETIME, IDS_MESSAGETIME_VAL).toBool();
 	bool msgDate = pSettings->value(IDS_MESSAGEDATE, IDS_MESSAGEDATE_VAL).toBool();
@@ -361,7 +377,8 @@ void lmcChatRoomWindow::settingsChanged(void) {
 	QString theme = pSettings->value(IDS_THEME, IDS_THEME_VAL).toString();
 	if(msgTime != pMessageLog->messageTime || msgDate != pMessageLog->messageDate ||
 			allowLinks != pMessageLog->allowLinks || pathToLink != pMessageLog->pathToLink ||
-			trim != pMessageLog->trimMessage || theme.compare(pMessageLog->themePath) != 0) {
+			trim != pMessageLog->trimMessage || theme.compare(pMessageLog->themePath) != 0 ||
+			fontChanged) {
 		pMessageLog->messageTime = msgTime;
 		pMessageLog->messageDate = msgDate;
 		pMessageLog->allowLinks = allowLinks;
@@ -479,6 +496,8 @@ void lmcChatRoomWindow::btnFont_clicked(void) {
 	QFont newFont = QFontDialog::getFont(&ok, font, this, tr("Select Font"));
 	if(ok) {
 		setMessageFont(newFont);
+		pMessageLog->setMessageFont(newFont);
+		pMessageLog->reloadMessageLog();
 		pSettings->setValue(IDS_FONT, newFont.toString(), IDS_FONT_VAL);
 	}
 }
@@ -509,6 +528,10 @@ void lmcChatRoomWindow::btnSave_clicked(void) {
 			stream << pMessageLog->prepareMessageLogForSave(TextFormat);
 		file.close();
 	}
+}
+
+void lmcChatRoomWindow::btnSend_clicked(void) {
+	sendMessage();
 }
 
 void lmcChatRoomWindow::smileyAction_triggered(void) {
@@ -754,6 +777,40 @@ QString lmcChatRoomWindow::getWindowTitle(void) {
 void lmcChatRoomWindow::setMessageFont(QFont& font) {
 	ui.txtMessage->setFont(font);
 	ui.txtMessage->setFontPointSize(font.pointSize());
+}
+
+void lmcChatRoomWindow::updateSendButton(bool visible) {
+	if(sendButtonVisible == visible) {
+		ui.btnSend->setVisible(visible);
+		return;
+	}
+
+	QList<int> sizes = ui.hSplitter->sizes();
+	int btnHeight = ui.btnSend->sizeHint().height();
+	int baseMin = ui.txtMessage->minimumHeight() + ui.lblDividerBottom->minimumHeight() +
+			ui.lblDividerTop->minimumHeight() + ui.wgtToolBar->minimumHeight();
+	if(sizes.count() == 2) {
+		if(visible) {
+			int needed = baseMin + btnHeight;
+			if(sizes[1] < needed) {
+				int delta = needed - sizes[1];
+				int take = qMin(delta, qMax(0, sizes[0] - 54));
+				sizes[0] -= take;
+				sizes[1] += take;
+				if(take < delta)
+					sizes[1] = needed;
+				ui.hSplitter->setSizes(sizes);
+			}
+		} else {
+			int delta = qMin(btnHeight, qMax(0, sizes[1] - baseMin));
+			sizes[1] -= delta;
+			sizes[0] += delta;
+			ui.hSplitter->setSizes(sizes);
+		}
+	}
+
+	sendButtonVisible = visible;
+	ui.btnSend->setVisible(visible);
 }
 
 void lmcChatRoomWindow::updateStatusImage(QTreeWidgetItem* pItem, QString* lpszStatus) {

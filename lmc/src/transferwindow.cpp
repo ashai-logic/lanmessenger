@@ -43,6 +43,9 @@ lmcTransferWindow::lmcTransferWindow(QWidget *parent) : QWidget(parent) {
     ui.btnClose->installEventFilter(this);
 
 	pendingSendList.clear();
+	filterUserId = QString::null;
+	filterUserName = QString::null;
+	filterActive = false;
 }
 
 lmcTransferWindow::~lmcTransferWindow(void) {
@@ -59,14 +62,54 @@ void lmcTransferWindow::init(void) {
 	setUIText();
 
 	ui.lvTransferList->loadData(StdLocation::transferHistory());
-	if(ui.lvTransferList->count() > 0)
-		ui.lvTransferList->setCurrentRow(0);
+	applyFilter();
 
 	pSoundPlayer = new lmcSoundPlayer();
 }
 
 void lmcTransferWindow::updateList(void) {
 	clearList();
+	applyFilter();
+}
+
+void lmcTransferWindow::setFilter(QString* lpszUserId, QString* lpszUserName) {
+	filterUserId = lpszUserId ? *lpszUserId : QString::null;
+	filterUserName = lpszUserName ? *lpszUserName : QString::null;
+	filterActive = !filterUserId.isEmpty() || !filterUserName.isEmpty();
+	applyFilter();
+}
+
+bool lmcTransferWindow::matchesFilter(FileView* view) const {
+	if(!filterActive)
+		return true;
+
+	if(!filterUserId.isEmpty() && !view->userId.isEmpty())
+		return view->userId.compare(filterUserId) == 0;
+
+	if(!filterUserName.isEmpty())
+		return view->userName.compare(filterUserName) == 0;
+
+	return false;
+}
+
+void lmcTransferWindow::applyFilter(void) {
+	for(int index = 0; index < ui.lvTransferList->count(); index++)
+		ui.lvTransferList->setRowHidden(index, !matchesFilter(ui.lvTransferList->item(index)));
+
+	selectFirstVisible();
+}
+
+void lmcTransferWindow::selectFirstVisible(void) {
+	for(int index = 0; index < ui.lvTransferList->count(); index++) {
+		if(!ui.lvTransferList->isRowHidden(index)) {
+			ui.lvTransferList->setCurrentRow(index);
+			return;
+		}
+	}
+
+	ui.lvTransferList->clearSelection();
+	ui.lvTransferList->setCurrentIndex(QModelIndex());
+	setButtonState(FileView::TS_Max);
 }
 
 void lmcTransferWindow::stop(void) {
@@ -113,7 +156,7 @@ void lmcTransferWindow::createTransfer(MessageType type, FileMode mode, QString*
 	fileView.icon = getIcon(fileView.filePath);
     fileView.startTime = QDateTime::currentDateTime();
     ui.lvTransferList->insertItem(0, &fileView);
-    ui.lvTransferList->setCurrentRow(0);
+    applyFilter();
 }
 
 void lmcTransferWindow::receiveMessage(MessageType type, QString* lpszUserId, XmlMessage* pMessage) {
@@ -201,7 +244,7 @@ void lmcTransferWindow::receiveMessage(MessageType type, QString* lpszUserId, Xm
 	ui.lvTransferList->itemChanged(itemIndex);
 
 	FileView* current = ui.lvTransferList->currentItem();
-	setButtonState(current->state);
+	setButtonState(current ? current->state : FileView::TS_Max);
 }
 
 void lmcTransferWindow::settingsChanged(void) {
@@ -219,6 +262,14 @@ bool lmcTransferWindow::eventFilter(QObject* pObject, QEvent* pEvent) {
     }
 
     return false;
+}
+
+void lmcTransferWindow::closeEvent(QCloseEvent* pEvent) {
+	//	The peer filter is a transient view context. Reset it when the window
+	//	is closed so that a later auto-show (for a new transfer) is not
+	//	restricted to a previously selected peer.
+	setFilter(NULL, NULL);
+	QWidget::closeEvent(pEvent);
 }
 
 void lmcTransferWindow::changeEvent(QEvent* pEvent) {
@@ -277,8 +328,27 @@ void lmcTransferWindow::btnRemove_clicked(void) {
 }
 
 void lmcTransferWindow::btnClear_clicked(void) {
-    QFile::remove(StdLocation::transferHistory());
-	clearList();
+    QString history = StdLocation::transferHistory();
+
+	if(filterActive) {
+		//	remove only completed transfers for the filtered peer, keep active
+		//	transfers and transfers of other peers intact
+		for(int index = ui.lvTransferList->count() - 1; index >= 0; index--) {
+			FileView* view = ui.lvTransferList->item(index);
+			if(view->state < FileView::TS_Complete)
+				continue;
+			if(matchesFilter(view))
+				ui.lvTransferList->removeItem(index);
+		}
+		QFile::remove(history);
+		if(ui.lvTransferList->count() > 0)
+			ui.lvTransferList->saveData(history);
+		applyFilter();
+	} else {
+		QFile::remove(history);
+		clearList();
+		applyFilter();
+	}
 }
 
 void lmcTransferWindow::btnShowFolder_clicked(void) {

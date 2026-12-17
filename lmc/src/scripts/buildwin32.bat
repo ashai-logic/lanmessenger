@@ -17,8 +17,9 @@ xcopy resources\lang\system %1\lang\system /E /I /F /Y
 
 echo Copying themes...
 xcopy resources\themes %1\themes /E /I /F /Y
-REM remove the 'Classic' theme from themes folder since its already present in resource file
+REM remove the 'Classic' and 'Classic_Legacy' themes from themes folder since they are already present in resource file
 rmdir /S /Q %1\themes\Classic
+rmdir /S /Q %1\themes\Classic_Legacy
 echo Done.
 
 echo Building resource binary...

@@ -24,4 +24,4 @@ Compress-Archive `
 				..\..\..\README_RU.md `
 	-CompressionLevel Optimal `
 	-Force `
-	-DestinationPath ..\lmc-1.3.0-ASHAI-win32.zip
+	-DestinationPath ..\lmc-1.3.1-ASHAI-win32.zip
